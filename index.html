@@ -83,19 +83,7 @@ details li{margin-bottom:8px}
 <section id="home" class="scr on"><div class="wrap">
 <h1>Quatro Cantos</h1>
 <p class="lead">Juntem os telemóveis na mesa. A bola atravessa os ecrãs e cada um defende o seu canto.</p>
-<svg class="hero" viewBox="0 0 360 280" role="img" aria-label="Quatro telemóveis em quadrado, cada um com uma baliza no canto exterior e uma bola laranja a atravessar os ecrãs">
-<rect x="4" y="4" width="352" height="272" rx="22" fill="#18418a"/>
-<g fill="#0b1631"><rect x="103" y="13" width="74" height="124" rx="12"/><rect x="183" y="13" width="74" height="124" rx="12"/><rect x="103" y="143" width="74" height="124" rx="12"/><rect x="183" y="143" width="74" height="124" rx="12"/></g>
-<g fill="#2a62c4"><rect x="108" y="18" width="64" height="114" rx="6"/><rect x="188" y="18" width="64" height="114" rx="6"/><rect x="108" y="148" width="64" height="114" rx="6"/><rect x="188" y="148" width="64" height="114" rx="6"/></g>
-<path d="M108 18H152A44 44 0 0 1 108 62Z" fill="#b28dff" opacity=".35"/>
-<path d="M252 18H208A44 44 0 0 0 252 62Z" fill="#3ddc97" opacity=".35"/>
-<path d="M108 262H152A44 44 0 0 0 108 218Z" fill="#ff5a5f" opacity=".35"/>
-<path d="M252 262H208A44 44 0 0 1 252 218Z" fill="#ffd23f" opacity=".35"/>
-<g fill="none" stroke-width="6" stroke-linecap="round"><path d="M146.1 40A44 44 0 0 1 130 56.1" stroke="#b28dff"/><path d="M213.9 40A44 44 0 0 0 230 56.1" stroke="#3ddc97"/><path d="M146.1 240A44 44 0 0 0 130 223.9" stroke="#ff5a5f"/><path d="M213.9 240A44 44 0 0 1 230 223.9" stroke="#ffd23f"/></g>
-<path d="M140 52Q170 84 196 110T226 226" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 6" opacity=".8"/>
-<circle cx="196" cy="110" r="8" fill="#ff7a1a"/><circle cx="193.5" cy="107.5" r="2.5" fill="#fff" opacity=".8"/>
-<g font-family="Rubik,sans-serif" font-weight="800" font-size="13" fill="#fff"><text x="20" y="40">Lilás</text><text x="296" y="40">Menta</text><text x="20" y="252">Coral</text><text x="306" y="252">Sol</text></g>
-</svg>
+<svg class="hero" id="hero" viewBox="0 0 300 260" role="img" aria-label="Quatro telemóveis à volta de um quadrado vazio, cada um com a baliza no canto inferior direito"></svg>
 
 <div class="card">
 <label for="name">O teu nome</label>
@@ -115,8 +103,8 @@ details li{margin-bottom:8px}
 <details><summary>Como montar a mesa</summary><ol>
 <li>Bloqueiem a rotação do ecrã em todos os telemóveis (na vertical) e subam o brilho.</li>
 <li>Um cria a mesa e diz o código; os outros entram com esse código.</li>
-<li><b>4 jogadores:</b> quadrado 2×2. Os dois de cima ficam virados ao contrário, para que o fundo de cada ecrã aponte para quem o joga.</li>
-<li><b>2 jogadores:</b> um telemóvel encostado ao outro pelo topo, cada um do seu lado da mesa.</li>
+<li><b>4 jogadores:</b> cada um senta-se num lado da mesa com o telemóvel à frente. Os quatro rodam à volta de um quadrado vazio no meio, como no desenho, e o canto de cada um fica sempre em baixo à direita.</li>
+<li><b>2 jogadores:</b> um telemóvel encostado ao outro pelo topo, cada um do seu lado da mesa. O teu canto fica em baixo à direita.</li>
 <li>Arrasta o dedo para mover a barra. Perdeste as 5 vidas? Passas a fantasma: toca no ecrã para criar remoinhos que desviam a bola.</li>
 <li>Surpresas a cada pouco: bola dupla, gravidade num canto, controlos trocados e portais entre ecrãs.</li>
 <li>Partilha o link desta página com os teus amigos: abre no browser, sem instalar nada nem criar conta.</li>
@@ -156,11 +144,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, r3=v=>Math.round(v*1000)/1000, PI2=Math.PI/2;
 const COL=['#ff5a5f','#ffd23f','#3ddc97','#b28dff'], SEATN=['Coral','Sol','Menta','Lilás'];
-const QH=1.8,FH=3.6,R=.8,HALF=.27,EW=.17,BR=.035,LIVES=5;
+const QH=1.8,HALF=.2,BR=.035,LIVES=5,SPEED0=1.8;
 const PLO=HALF/PI2+.02,PHI=1-PLO;
-const QUAD={4:[[0,1.8,0],[1,1.8,0],[1,0,1],[0,0,1]],2:[[0,1.8,0],[0,0,1]]};
-const CORN=[[0,3.6],[2,3.6],[2,0],[0,0]];
-const PORT={4:[[.5,1],[1.5,2.6]],2:[[.28,1.05],[.72,2.55]]};
 const EVT={dupla:'Bola dupla!',grav:'Gravidade!',inv:'Controlos trocados!',port:'Portais abertos!'};
 const cv=$('#cv'),cx=cv.getContext('2d');
 let room=null,net=null,mode=4,isHost=false,myPeer=null,mySeat=-1,view='seat',training=false,screen='home',code='';
@@ -179,120 +164,133 @@ function say(t){$('#msg').textContent=t}
 function nameOf(i){return S&&S.nm&&S.nm[i]?String(S.nm[i]).slice(0,12):SEATN[i]}
 const alive=()=>[...Array(S.m).keys()].filter(i=>S.L[i]>0);
 
-// ---------- geometry
-function toP(m,s,gx,gy){
-  if(m===2)return clamp(gx,EW,1-EW);
-  const [X,Y]=CORN[s];return clamp(Math.atan2(Math.abs(gy-Y),Math.abs(gx-X))/PI2,PLO,PHI);
-}
+// ---------- geometry: every seat is seat 0 turned around the table centre,
+// so each player's own corner is always at the bottom-right of their screen
+const G={
+  4:{W:2.8,H:2.8,C:[1.4,1.4],base:[1.8,1],c0:[2.8,2.8],R:.8,step:1,hole:[1,1.8]},
+  2:{W:1,H:3.6,C:[.5,1.8],base:[0,1.8],c0:[1,3.6],R:.7,step:2,hole:null}};
+function rv(k,dx,dy){k=((k%4)+4)%4;for(let i=0;i<k;i++){const t=dx;dx=dy;dy=-t}return[dx,dy]}
+function rot(m,k,x,y){const g=G[m],d=rv(k,x-g.C[0],y-g.C[1]);return[g.C[0]+d[0],g.C[1]+d[1]]}
+const rk=(m,s)=>s*G[m].step;
+const corner=(m,s)=>rot(m,rk(m,s),G[m].c0[0],G[m].c0[1]);
+function toLocal(m,s,x,y){const a=rot(m,-rk(m,s),x,y);return[a[0]-G[m].base[0],a[1]-G[m].base[1]]}
+const fromLocal=(m,s,u,v)=>rot(m,rk(m,s),G[m].base[0]+u,G[m].base[1]+v);
+const cdir=(m,X,Y)=>[X>G[m].C[0]?-1:1,Y>G[m].C[1]?-1:1];
+const portals=m=>m===4?[fromLocal(4,0,.5,.8),fromLocal(4,2,.5,.8)]:[fromLocal(2,0,.3,.7),fromLocal(2,1,.3,.7)];
+function toP(m,s,gx,gy){const [X,Y]=corner(m,s);return clamp(Math.atan2(Math.abs(gy-Y),Math.abs(gx-X))/PI2,PLO,PHI)}
 function viewT(){
-  const w=cv.width,h=cv.height,W=S.m===4?2:1;
-  if(view==='full'||mySeat<0){const top=($('#hud').offsetHeight+6)*(devicePixelRatio||1),s=Math.min(w/W,(h-top)/FH)*.97;return{s,ox:(w-W*s)/2,oy:top+(h-top-FH*s)/2,qx:0,qy:0,rot:0,q:0}}
-  const [qx,qy,rot]=QUAD[S.m][mySeat],s=Math.min(w,h/QH);
-  const ox=S.m===2?(w-s)/2:(mySeat===0||mySeat===2?w-s:0);
-  return{s,ox,oy:0,qx,qy,rot,q:1};
+  const w=cv.width,h=cv.height,m=S.m,g=G[m],k=mySeat<0?0:rk(m,mySeat),full=view==='full'||mySeat<0;
+  let s,ox,oy,bx=0,by=0;
+  if(full){const top=($('#hud').offsetHeight+6)*(devicePixelRatio||1);s=Math.min(w/g.W,(h-top)/g.H)*.97;ox=(w-g.W*s)/2;oy=top+(h-top-g.H*s)/2}
+  else{s=Math.min(w,h/QH);ox=0;oy=0;bx=g.base[0];by=g.base[1]}
+  return{s,ox,oy,bx,by,k,q:!full};
 }
-function applyT(T){T.rot?cx.setTransform(-T.s,0,0,-T.s,T.ox+T.s*(T.qx+1),T.oy+T.s*(T.qy+QH)):cx.setTransform(T.s,0,0,T.s,T.ox-T.s*T.qx,T.oy-T.s*T.qy)}
-function toGlobal(T,px,py){const u=(px-T.ox)/T.s,v=(py-T.oy)/T.s;if(!T.q)return[u,v];return T.rot?[T.qx+1-u,T.qy+QH-v]:[T.qx+u,T.qy+v]}
+function applyT(T){
+  const [Cx,Cy]=G[S.m].C,[a,b]=rv(-T.k,1,0),[c,d]=rv(-T.k,0,1),s=T.s;
+  cx.setTransform(s*a,s*b,s*c,s*d,T.ox+s*(Cx-a*Cx-c*Cy-T.bx),T.oy+s*(Cy-b*Cx-d*Cy-T.by));
+}
+function toGlobal(T,px,py){return rot(S.m,T.k,(px-T.ox)/T.s+T.bx,(py-T.oy)/T.s+T.by)}
 
 // ---------- host simulation
-function blank(m){return{h:1,c:code,m,ph:'lobby',cd:0,seats:Array(m).fill(null),nm:Array(m).fill(''),L:Array(m).fill(LIVES),P:Array(m).fill(.5),B:[],E:null,V:[],win:-1,hk:0,gl:[-1,0],evT:9}}
+function blank(m){return{h:1,c:code,m,ph:'lobby',cd:0,seats:Array(m).fill(null),nm:Array(m).fill(''),L:Array(m).fill(LIVES),P:Array(m).fill(.5),B:[],E:null,V:[],win:-1,hk:0,gl:[-1,0],evT:6}}
 function newGame(){
-  Object.assign(S,{ph:'count',cd:3,L:Array(S.m).fill(LIVES),P:Array(S.m).fill(.5),B:[],E:null,V:[],win:-1,evT:9});
+  Object.assign(S,{ph:'count',cd:3,L:Array(S.m).fill(LIVES),P:Array(S.m).fill(.5),B:[],E:null,V:[],win:-1,evT:6});
   for(let i=0;i<S.m;i++)if(!S.seats[i]){S.seats[i]='bot';S.nm[i]='Robô '+SEATN[i]}
   HI={lastG:[],lastV:[],err:[0,0,0,0]};
 }
 function launch(b){
-  const W=S.m===4?2:1,al=alive(),t=al[Math.random()*al.length|0];
-  b.x=W/2;b.y=FH/2;let tx,ty;
-  if(S.m===4)[tx,ty]=CORN[t];else{tx=W/2+(Math.random()-.5)*.6;ty=t===0?FH:0}
-  const a=Math.atan2(ty-b.y,tx-b.x)+(Math.random()-.5)*.5;
-  b.vx=Math.cos(a)*1.25;b.vy=Math.sin(a)*1.25;b.w=.9;b.pc=0;return b;
+  const m=S.m,al=alive(),t=al[Math.random()*al.length|0];
+  const sp=m===4?rot(4,Math.random()*4|0,1.4,2.35):[.5,1.8];
+  b.x=sp[0];b.y=sp[1];const [tx,ty]=corner(m,t);
+  const a=Math.atan2(ty-b.y,tx-b.x)+(Math.random()-.5)*.6;
+  b.vx=Math.cos(a)*SPEED0;b.vy=Math.sin(a)*SPEED0;b.w=.7;b.pc=0;return b;
 }
 function fixSpeed(b,sp){
   let a=Math.atan2(b.vy,b.vx);const s=Math.sin(a),c=Math.cos(a);
-  if(S.m===2&&Math.abs(s)<.4)a=Math.atan2((s<0?-1:1)*.4,(c<0?-1:1)*.9165);
-  else if(S.m===4&&(Math.abs(s)<.18||Math.abs(c)<.18))a+=(Math.random()<.5?-1:1)*.3;
+  if(S.m===2&&Math.abs(s)<.35)a=Math.atan2((s<0?-1:1)*.35,(c<0?-1:1)*.937);
+  else if(Math.abs(s)<.18||Math.abs(c)<.18)a+=(Math.random()<.5?-1:1)*.3;
   b.vx=Math.cos(a)*sp;b.vy=Math.sin(a)*sp;
 }
-function speedUp(b){fixSpeed(b,Math.min(Math.hypot(b.vx,b.vy)*1.05,3.2))}
-function hit(){S.hk++;for(let i=0;i<4;i++)HI.err[i]=Math.random()<.3?(Math.random()<.5?-1:1)*(.24+Math.random()*.15):(Math.random()-.5)*.14}
+function speedUp(b){fixSpeed(b,Math.min(Math.hypot(b.vx,b.vy)*1.08,4.4))}
+function hit(){S.hk++;for(let i=0;i<4;i++)HI.err[i]=Math.random()<.22?(Math.random()<.5?-1:1)*(.2+Math.random()*.15):(Math.random()-.5)*.1}
 function goal(b,i){
   S.L[i]=Math.max(0,S.L[i]-1);S.gl=[i,S.gl[1]+1];
   const al=alive();
   if(al.length<=1){S.ph='end';S.win=al.length?al[0]:-1;S.B=[];S.E=null;return}
   if(S.B.length>1)S.B.splice(S.B.indexOf(b),1);else launch(b);
 }
-function arc(b,i,X,Y,dx,dy,d,off){
-  const nx=dx/d,ny=dy/d,vn=b.vx*nx+b.vy*ny;
+function arc(b,X,Y,dx,dy,d,off){
+  const R=G[S.m].R,nx=dx/d,ny=dy/d,vn=b.vx*nx+b.vy*ny;
   if(vn<0){b.vx-=2*vn*nx;b.vy-=2*vn*ny}
   if(off!==null){
-    const hx=X?-1:1,vy=Y?-1:1,f=Math.atan2(Math.abs(dy),Math.abs(dx)),sp=Math.hypot(b.vx,b.vy);
-    b.vx+=-hx*Math.sin(f)*off*sp*.5;b.vy+=vy*Math.cos(f)*off*sp*.5;speedUp(b);hit();
+    const [hx,vy]=cdir(S.m,X,Y),f=Math.atan2(Math.abs(dy),Math.abs(dx)),sp=Math.hypot(b.vx,b.vy);
+    b.vx+=-hx*Math.sin(f)*off*sp*.55;b.vy+=vy*Math.cos(f)*off*sp*.55;speedUp(b);hit();
   }
   b.x=X+nx*(R+BR+.003);b.y=Y+ny*(R+BR+.003);
 }
+function walls(b){
+  const g=G[S.m],sp=()=>fixSpeed(b,Math.hypot(b.vx,b.vy));
+  if(b.x<BR){b.x=BR;b.vx=Math.abs(b.vx);sp()}
+  if(b.x>g.W-BR){b.x=g.W-BR;b.vx=-Math.abs(b.vx);sp()}
+  if(b.y<BR){b.y=BR;b.vy=Math.abs(b.vy);sp()}
+  if(b.y>g.H-BR){b.y=g.H-BR;b.vy=-Math.abs(b.vy);sp()}
+  if(g.hole){
+    const lo=g.hole[0]-BR,hi=g.hole[1]+BR;
+    if(b.x>lo&&b.x<hi&&b.y>lo&&b.y<hi){
+      const pen=[b.x-lo,hi-b.x,b.y-lo,hi-b.y],k=pen.indexOf(Math.min(...pen));
+      if(k===0){b.x=lo;b.vx=-Math.abs(b.vx)}else if(k===1){b.x=hi;b.vx=Math.abs(b.vx)}
+      else if(k===2){b.y=lo;b.vy=-Math.abs(b.vy)}else{b.y=hi;b.vy=Math.abs(b.vy)}
+      S.hk++;
+    }
+  }
+}
 function collide(b){
-  const W=S.m===4?2:1;
-  if(b.x<BR){b.x=BR;b.vx=Math.abs(b.vx);if(S.m===4)fixSpeed(b,Math.hypot(b.vx,b.vy))}
-  if(b.x>W-BR){b.x=W-BR;b.vx=-Math.abs(b.vx);if(S.m===4)fixSpeed(b,Math.hypot(b.vx,b.vy))}
-  if(S.m===4){
-    if(b.y<BR){b.y=BR;b.vy=Math.abs(b.vy);fixSpeed(b,Math.hypot(b.vx,b.vy))}
-    if(b.y>FH-BR){b.y=FH-BR;b.vy=-Math.abs(b.vy);fixSpeed(b,Math.hypot(b.vx,b.vy))}
-    for(let i=0;i<4;i++){
-      const [X,Y]=CORN[i],dx=b.x-X,dy=b.y-Y,d=Math.hypot(dx,dy);
-      if(d>R+BR||d<1e-4)continue;
-      const toward=b.vx*dx+b.vy*dy<0;
-      if(S.L[i]<=0){if(toward)arc(b,i,X,Y,dx,dy,d,null);continue}
-      if(d<R-.12){goal(b,i);return true}
-      if(toward&&d>R-.1){
-        const off=Math.atan2(Math.abs(dy),Math.abs(dx))-S.P[i]*PI2;
-        if(Math.abs(off)<HALF+BR/R*1.4)arc(b,i,X,Y,dx,dy,d,clamp(off/HALF,-1,1));
-      }
+  walls(b);
+  const R=G[S.m].R;
+  for(let i=0;i<S.m;i++){
+    const [X,Y]=corner(S.m,i),dx=b.x-X,dy=b.y-Y,d=Math.hypot(dx,dy);
+    if(d>R+BR||d<1e-4)continue;
+    const toward=b.vx*dx+b.vy*dy<0;
+    if(S.L[i]<=0){if(toward)arc(b,X,Y,dx,dy,d,null);continue}
+    if(d<R-.12){goal(b,i);return true}
+    if(toward&&d>R-.1){
+      const off=Math.atan2(Math.abs(dy),Math.abs(dx))-S.P[i]*PI2;
+      if(Math.abs(off)<HALF+BR/R*1.3)arc(b,X,Y,dx,dy,d,clamp(off/HALF,-1,1));
     }
-  }else{
-    for(let i=0;i<2;i++){
-      const dir=i?-1:1,ly=i?.1:FH-.1,px=S.P[i];
-      if(b.vy*dir>0&&Math.abs(b.y-ly)<BR+.016&&Math.abs(b.x-px)<EW+BR){
-        b.y=ly-dir*(BR+.017);b.vy=-dir*Math.abs(b.vy);b.vx+=(b.x-px)/EW*1.1;speedUp(b);hit();
-      }
-    }
-    if(b.y>FH+BR){goal(b,0);return true}
-    if(b.y<-BR){goal(b,1);return true}
   }
   return false;
 }
 function moveBall(b,dt){
   if(S.E&&S.E.k==='grav'){
-    const t=S.E.s;let gx,gy;
-    if(S.m===4)[gx,gy]=CORN[t];else{gx=b.x;gy=t===0?FH:0}
-    const dx=gx-b.x,dy=gy-b.y,d=Math.hypot(dx,dy)||1;b.vx+=dx/d*1.2*dt;b.vy+=dy/d*1.2*dt;
+    const [gx,gy]=corner(S.m,S.E.s),dx=gx-b.x,dy=gy-b.y,d=Math.hypot(dx,dy)||1;
+    b.vx+=dx/d*1.8*dt;b.vy+=dy/d*1.8*dt;
   }
-  for(const v of S.V){const dx=b.x-v[0],dy=b.y-v[1],d=Math.hypot(dx,dy);if(d<.5&&d>.01){b.vx+=-dy/d*5*dt;b.vy+=dx/d*5*dt;b.vx*=1+.25*dt;b.vy*=1+.25*dt}}
-  const sp=Math.hypot(b.vx,b.vy);if(sp>3.4){b.vx*=3.4/sp;b.vy*=3.4/sp}
-  if(S.m===2&&Math.abs(b.vy)<.3)b.vy=(b.vy<0?-1:1)*.3;
+  for(const v of S.V){const dx=b.x-v[0],dy=b.y-v[1],d=Math.hypot(dx,dy);if(d<.5&&d>.01){b.vx+=-dy/d*6*dt;b.vy+=dx/d*6*dt;b.vx*=1+.3*dt;b.vy*=1+.3*dt}}
+  const sp=Math.hypot(b.vx,b.vy);if(sp>4.6){b.vx*=4.6/sp;b.vy*=4.6/sp}
   const n=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vy)*dt/.015)),h=dt/n;
   for(let k=0;k<n;k++){b.x+=b.vx*h;b.y+=b.vy*h;if(collide(b))return}
   if(S.E&&S.E.k==='port'){
     b.pc=(b.pc||0)-dt;
-    if(b.pc<=0){const P=PORT[S.m];for(let k=0;k<2;k++)if(Math.hypot(b.x-P[k][0],b.y-P[k][1])<.1){b.x=P[1-k][0]+b.vx*.03;b.y=P[1-k][1]+b.vy*.03;b.pc=.7;S.hk++;break}}
+    if(b.pc<=0){const P=portals(S.m);for(let k=0;k<2;k++)if(Math.hypot(b.x-P[k][0],b.y-P[k][1])<.1){b.x=P[1-k][0]+b.vx*.03;b.y=P[1-k][1]+b.vy*.03;b.pc=.7;S.hk++;break}}
   }
 }
 function botP(i,dt){
-  let best=null,bd=99;
-  for(const b of S.B){if(b.w>0)continue;const d=S.m===4?Math.hypot(b.x-CORN[i][0],b.y-CORN[i][1]):Math.abs(b.y-(i?0:FH));if(d<bd){bd=d;best=b}}
-  let tg=.5;if(best)tg=S.m===4?Math.atan2(Math.abs(best.y-CORN[i][1]),Math.abs(best.x-CORN[i][0]))/PI2:best.x;
-  tg+=HI.err[i];const lo=S.m===4?PLO:EW,hi=S.m===4?PHI:1-EW,mx=(S.m===4?.55:.7)*dt;
-  return clamp(S.P[i]+clamp(tg-S.P[i],-mx,mx),lo,hi);
+  const [X,Y]=corner(S.m,i);let best=null,bd=99;
+  for(const b of S.B){if(b.w>0)continue;const d=Math.hypot(b.x-X,b.y-Y);if(d<bd){bd=d;best=b}}
+  let tg=.5;if(best)tg=Math.atan2(Math.abs(best.y-Y),Math.abs(best.x-X))/PI2;
+  tg+=HI.err[i];const mx=.95*dt;
+  return clamp(S.P[i]+clamp(tg-S.P[i],-mx,mx),PLO,PHI);
 }
 function addVortex(i,x,y){
   if(!S||S.ph!=='play'||S.L[i]>0||!isFinite(x)||!isFinite(y))return;
   const now=performance.now();if(now-(HI.lastV[i]||0)<2500)return;HI.lastV[i]=now;
-  const [qx,qy]=QUAD[S.m][i];S.V.push([clamp(x,qx+.1,qx+.9),clamp(y,qy+.1,qy+QH-.1),1.6]);if(S.V.length>4)S.V.shift();
+  const [u,v]=toLocal(S.m,i,x,y),p=fromLocal(S.m,i,clamp(u,.1,.9),clamp(v,.1,QH-.1));
+  S.V.push([p[0],p[1],1.6]);if(S.V.length>4)S.V.shift();
 }
 function startEvent(){
   const al=alive();let k=['dupla','grav','inv','port'][Math.random()*4|0];
   let pool=al;if(k==='inv'){pool=al.filter(i=>S.seats[i]!=='bot');if(!pool.length){k='grav';pool=al}}
-  S.E={k,s:pool[Math.random()*pool.length|0],u:8};
+  S.E={k,s:pool[Math.random()*pool.length|0],u:7};
   if(k==='dupla'){const b=launch({});b.w=.3;S.B.push(b)}
 }
 function step(dt){
@@ -306,7 +304,7 @@ function step(dt){
     else{const pr=pres[who];if(!pr)continue;const p=Number(pr.p);if(isFinite(p))S.P[i]=clamp(p,0,1);
       if(pr.g&&pr.g.id!==HI.lastG[i]){HI.lastG[i]=pr.g.id;addVortex(i,Number(pr.g.x),Number(pr.g.y))}}
   }
-  if(S.E){S.E.u-=dt;if(S.E.u<=0){if(S.E.k==='dupla')S.B=S.B.slice(0,1);S.E=null;S.evT=10+Math.random()*6}}
+  if(S.E){S.E.u-=dt;if(S.E.u<=0){if(S.E.k==='dupla')S.B=S.B.slice(0,1);S.E=null;S.evT=6+Math.random()*3}}
   else if((S.evT-=dt)<=0)startEvent();
   S.V=S.V.filter(v=>(v[2]-=dt)>0);
   for(const b of S.B.slice()){if(S.ph!=='play')break;if(b.w>0){b.w-=dt;continue}moveBall(b,dt)}
@@ -346,43 +344,39 @@ function pullHost(){
   else if(screen!=='game'){show('game');view=mySeat<0?'full':'seat'}
 }
 function drift(dt){
-  const W=S.m===4?2:1;
+  const g=G[S.m];
   if(S.ph==='count')S.cd-=dt;
   if(S.E)S.E.u-=dt;
   for(const v of S.V)v[2]-=dt;
-  for(const b of S.B){if(b.w)continue;b.x=clamp(b.x+b.vx*dt,-.1,W+.1);b.y=clamp(b.y+b.vy*dt,-.1,FH+.1)}
+  for(const b of S.B){if(b.w)continue;b.x=clamp(b.x+b.vx*dt,-.1,g.W+.1);b.y=clamp(b.y+b.vy*dt,-.1,g.H+.1)}
 }
 
 // ---------- drawing
 function drawGoal(i,t){
-  const c=COL[i],dead=S.L[i]<=0,p=i===mySeat?myP:S.P[i];
-  if(S.m===4){
-    const [X,Y]=CORN[i],hx=X?-1:1,vy=Y?-1:1,pt=f=>[X+hx*R*Math.cos(f),Y+vy*R*Math.sin(f)];
-    cx.beginPath();cx.moveTo(X,Y);for(let k=0;k<=24;k++){const q=pt(k/24*PI2);cx.lineTo(q[0],q[1])}cx.closePath();
-    cx.fillStyle=dead?'rgba(8,18,42,.8)':hexA(c,.22);cx.fill();
-    cx.strokeStyle=dead?'rgba(255,255,255,.3)':hexA(c,.7);cx.lineWidth=.012;cx.stroke();
-    if(!dead){cx.beginPath();for(let k=0;k<=12;k++){const q=pt(p*PI2-HALF+2*HALF*k/12);k?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])}
-      cx.strokeStyle=c;cx.lineWidth=.06;cx.lineCap='round';cx.stroke()}
-  }else{
-    const top=i===1,y=top?.1:FH-.1;
-    cx.fillStyle=hexA(c,.22);cx.fillRect(0,top?0:FH-.17,1,.17);
-    cx.fillStyle=c;cx.beginPath();cx.roundRect?cx.roundRect(p-EW,y-.022,EW*2,.044,.022):cx.rect(p-EW,y-.022,EW*2,.044);cx.fill();
-  }
+  const m=S.m,R=G[m].R,c=COL[i],dead=S.L[i]<=0,p=i===mySeat?myP:S.P[i];
+  const [X,Y]=corner(m,i),[hx,vy]=cdir(m,X,Y),pt=f=>[X+hx*R*Math.cos(f),Y+vy*R*Math.sin(f)];
+  cx.beginPath();cx.moveTo(X,Y);for(let k=0;k<=24;k++){const q=pt(k/24*PI2);cx.lineTo(q[0],q[1])}cx.closePath();
+  cx.fillStyle=dead?'rgba(8,18,42,.8)':hexA(c,.22);cx.fill();
+  cx.strokeStyle=dead?'rgba(255,255,255,.3)':hexA(c,.7);cx.lineWidth=.012;cx.stroke();
+  if(!dead){cx.beginPath();for(let k=0;k<=12;k++){const q=pt(p*PI2-HALF+2*HALF*k/12);k?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])}
+    cx.strokeStyle=c;cx.lineWidth=.06;cx.lineCap='round';cx.stroke()}
   if(S.E&&S.E.s===i&&S.E.k==='grav'){
-    const [gx,gy]=S.m===4?CORN[i]:[.5,i?0:FH];cx.strokeStyle=hexA(c,.8);cx.lineWidth=.015;
-    for(let k=0;k<3;k++){const r=((t*.6+k/3)%1);cx.globalAlpha=1-r;cx.beginPath();cx.arc(gx,gy,.15+(1-r)*.9,0,7);cx.stroke()}cx.globalAlpha=1;
+    cx.strokeStyle=hexA(c,.8);cx.lineWidth=.015;
+    for(let k=0;k<3;k++){const r=((t*.6+k/3)%1);cx.globalAlpha=1-r;cx.beginPath();cx.arc(X,Y,.15+(1-r)*.9,0,7);cx.stroke()}cx.globalAlpha=1;
   }
 }
 function draw(){
   const w=cv.width,h=cv.height;cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#0d2550';cx.fillRect(0,0,w,h);
   if(!S)return;
-  const T=viewT(),W=S.m===4?2:1,t=performance.now()/1000;applyT(T);
-  cx.fillStyle='#1f4fa0';cx.fillRect(0,0,W,FH);
-  cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=.025;cx.strokeRect(.0125,.0125,W-.025,FH-.025);
-  cx.lineWidth=.01;cx.strokeStyle='rgba(255,255,255,.5)';cx.setLineDash(S.m===2?[.04,.03]:[]);
-  cx.beginPath();cx.moveTo(0,1.8);cx.lineTo(W,1.8);if(S.m===4){cx.moveTo(1,0);cx.lineTo(1,FH)}cx.stroke();cx.setLineDash([]);
-  for(let i=0;i<S.m;i++)drawGoal(i,t);
-  if(S.E&&S.E.k==='port')PORT[S.m].forEach(([x,y],k)=>{cx.lineWidth=.025;cx.strokeStyle=k?'#ff7a1a':'#b28dff';
+  const T=viewT(),m=S.m,g=G[m],t=performance.now()/1000;applyT(T);
+  cx.fillStyle='#1f4fa0';cx.fillRect(0,0,g.W,g.H);
+  cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=.01;
+  for(let i=0;i<m;i++){const q=[[0,0],[1,0],[1,QH],[0,QH]].map(([u,v])=>fromLocal(m,i,u,v));
+    cx.beginPath();q.forEach((p,k)=>k?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.closePath();cx.stroke()}
+  cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=.025;cx.strokeRect(.0125,.0125,g.W-.025,g.H-.025);
+  if(g.hole){const [a,b]=g.hole;cx.fillStyle='#0b1631';cx.fillRect(a,a,b-a,b-a);cx.strokeRect(a,a,b-a,b-a)}
+  for(let i=0;i<m;i++)drawGoal(i,t);
+  if(S.E&&S.E.k==='port')portals(m).forEach(([x,y],k)=>{cx.lineWidth=.025;cx.strokeStyle=k?'#ff7a1a':'#b28dff';
     for(let j=0;j<3;j++){cx.globalAlpha=.4+.2*j;cx.beginPath();cx.arc(x,y,.1-.025*j+.01*Math.sin(t*6+j),0,7);cx.stroke()}cx.globalAlpha=1});
   for(const v of S.V){cx.strokeStyle='rgba(225,210,255,.85)';cx.lineWidth=.014;
     for(let j=0;j<3;j++){const a=t*5+j*2.1;cx.beginPath();cx.arc(v[0],v[1],.12+.12*j,a,a+2.2);cx.stroke()}}
@@ -393,9 +387,10 @@ function draw(){
     cx.fillStyle='rgba(255,255,255,.8)';cx.beginPath();cx.arc(b.x-.011,b.y-.011,BR*.3,0,7);cx.fill();
   }
   if(T.q)for(const b of S.B){
-    const x0=T.qx,y0=T.qy,ix=clamp(b.x,x0+.05,x0+.95),iy=clamp(b.y,y0+.05,y0+QH-.05);
-    if(Math.abs(ix-b.x)<.06&&Math.abs(iy-b.y)<.06)continue;
-    cx.strokeStyle='rgba(255,180,120,.75)';cx.lineWidth=.012;cx.beginPath();cx.arc(ix,iy,.025,0,7);cx.stroke();
+    const [u,v]=toLocal(m,mySeat,b.x,b.y);
+    if(u>-.03&&u<1.03&&v>-.03&&v<QH+.03)continue;
+    const p=fromLocal(m,mySeat,clamp(u,.05,.95),clamp(v,.05,QH-.05));
+    cx.strokeStyle='rgba(255,180,120,.75)';cx.lineWidth=.012;cx.beginPath();cx.arc(p[0],p[1],.025,0,7);cx.stroke();
   }
 }
 function hud(){
@@ -425,15 +420,28 @@ function effects(){
 }
 
 // ---------- lobby / waiting room
+function tableSVG(m,labels,me,fills,ball){
+  const g=G[m],k=m===4?88:68,ox=(300-g.W*k)/2,oy=(260-g.H*k)/2,X=x=>ox+x*k,Y=y=>oy+y*k;
+  let out=`<rect x="0" y="0" width="300" height="260" rx="16" fill="#18418a"/>`;
+  if(g.hole)out+=`<rect x="${X(g.hole[0])+4}" y="${Y(g.hole[0])+4}" width="${(g.hole[1]-g.hole[0])*k-8}" height="${(g.hole[1]-g.hole[0])*k-8}" rx="8" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="5 5"/>`;
+  for(let i=0;i<m;i++){
+    const x=X(g.base[0])+3,y=Y(g.base[1])+3,w=k-6,h=QH*k-6,r=g.R*k*.9,c=COL[i],bx=x+w-5,by=y+h-5;
+    out+=`<g transform="rotate(${-90*rk(m,i)} ${X(g.C[0])} ${Y(g.C[1])})"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="#0b1631" stroke="${i===me?'#fff':'none'}" stroke-width="3"/>`+
+      `<rect x="${x+5}" y="${y+5}" width="${w-10}" height="${h-10}" rx="5" fill="${fills[i]?hexA(c,.85):'#2a62c4'}"/>`+
+      `<path d="M${bx} ${by}H${bx-r}A${r} ${r} 0 0 1 ${bx} ${by-r}Z" fill="${fills[i]?'#0b1631':c}" opacity="${fills[i]?.25:.45}"/>`+
+      `<path d="M${bx-r*Math.cos(.55)} ${by-r*Math.sin(.55)}A${r} ${r} 0 0 1 ${bx-r*Math.cos(1.05)} ${by-r*Math.sin(1.05)}" fill="none" stroke="${fills[i]?'#0b1631':c}" stroke-width="5" stroke-linecap="round"/>`+
+      `<rect x="${x+w/2-11}" y="${y+h-11}" width="22" height="3" rx="1.5" fill="#0b1631" opacity=".6"/>`+
+      `<text x="${x+w/2}" y="${y+h*.42}" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="800" font-size="12" fill="${fills[i]?'#10224a':'#fff'}">${esc(labels[i])}</text></g>`;
+  }
+  if(ball)out+=`<circle cx="${X(ball[0])}" cy="${Y(ball[1])}" r="7" fill="#ff7a1a"/><circle cx="${X(ball[0])-2}" cy="${Y(ball[1])-2}" r="2" fill="#fff" opacity=".8"/>`;
+  return out;
+}
 function renderWait(){
   if(!S)return;
   $('#wcode').textContent=code;
   $('#wmode').textContent=S.m+' jogadores';
-  const ph=(x,y,i,rot)=>{const me=i===mySeat,taken=S.seats[i];
-    return `<g><rect x="${x}" y="${y}" width="66" height="112" rx="10" fill="#0b1631" stroke="${me?'#fff':'none'}" stroke-width="3"/><rect x="${x+5}" y="${y+5}" width="56" height="102" rx="5" fill="${hexA(COL[i],taken?.85:.3)}"/><rect x="${x+21}" y="${rot?y+8:y+100}" width="24" height="4" rx="2" fill="#0b1631" opacity=".6"/><text x="${x+33}" y="${y+60}" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="800" font-size="12" fill="#10224a">${esc(me?'TU':nameOf(i).slice(0,8))}</text></g>`};
-  const svg=S.m===4?ph(80,10,3,1)+ph(154,10,2,1)+ph(80,136,0,0)+ph(154,136,1,0):ph(117,10,1,1)+ph(117,136,0,0);
-  $('#diag').innerHTML=`<rect x="0" y="0" width="300" height="260" rx="16" fill="#1f4fa0"/>${svg}`;
-  $('#wnote').textContent=S.m===4?'Quadrado 2×2. Os de cima ficam virados ao contrário: a barrinha de cada ecrã aponta para quem joga.':'Encostem os telemóveis pelo topo, cada um virado para o seu jogador.';
+  $('#diag').innerHTML=tableSVG(S.m,[...Array(S.m).keys()].map(i=>i===mySeat?'TU':nameOf(i).slice(0,8)),mySeat,S.seats.map(Boolean));
+  $('#wnote').textContent=S.m===4?'Cada um senta-se num lado da mesa, com o telemóvel à sua frente. Os quatro ficam à volta de um quadrado vazio no meio (a bola ressalta nele). O teu canto fica sempre em baixo à direita.':'Encostem os telemóveis pelo topo, cada um virado para o seu jogador. O teu canto fica sempre em baixo à direita.';
   $('#seats').innerHTML=[...Array(S.m).keys()].map(i=>{const t=S.seats[i];
     return `<li><span class="dot" style="background:${COL[i]}"></span>${t?esc(nameOf(i)):'<span class="free">Livre (joga um robô)</span>'}${i===mySeat?'<span class="you">tu</span>':''}</li>`}).join('');
   $('#start').hidden=!isHost;
@@ -543,6 +551,7 @@ $('#again').onclick=()=>{if(isHost&&S){newGame()}};
 $('#vw').onclick=()=>{view=view==='full'?'seat':'full'};
 for(const b of ['#leave1','#leave2','#leave3'])$(b).onclick=()=>leave('');
 
+$('#hero').innerHTML=tableSVG(4,SEATN,-1,[0,0,0,0],[1.3,2.2]);
 {const n=store('qc-name');if(n)$('#name').value=n;const m=store('qc-mode');setMode(m==='2'?2:4)}
 
 // ---------- main loop
