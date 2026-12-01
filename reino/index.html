@@ -176,7 +176,7 @@ const MIS=[['Guardião','+6 coroas se nenhuma região afundar por completo.'],['
 const TIME={ameaca:5,mercado:50,defesa:20,resultado:8},ROUNDS=8,TILES=12;
 let room=null,net=null,isHost=false,myPeer=null,mySeat=-1,training=false,screen='home',code='';
 let S=null,dirty=false,lastSend=0,lastHostS=null,seenHost=0,joinedAt=0,lastFx=0,prevLand=null,uiKey='';
-let BOT={t:[0,0,0,0],n:[0,0,0,0]},lastPL='';
+let BOT={t:[0,0,0,0],n:[0,0,0,0],owe:[0,1,2,3].map(()=>[0,0,0,0]),gift:[0,1,2,3].map(()=>[0,0,0,0])},lastPL='';
 const sinkAnim={};
 
 // ---------- small helpers
@@ -209,9 +209,10 @@ function newGame(){
   for(let i=0;i<4;i++)if(!S.seats[i]){S.seats[i]='bot';S.nm[i]='Robô '+REG[i]}
   const ms=[0,1,2,3,4,5].sort(()=>Math.random()-.5);S.mis=ms.slice(0,4);
   for(let i=0;i<4;i++){for(const r of RES)S.hand[i][r]=1;S.hand[i][RES[i]]=4}
-  BOT={t:[2,3,4,5],n:[0,0,0,0]};startRound();
+  BOT={t:[1,1.4,1.8,2.2],n:[0,0,0,0],owe:[0,1,2,3].map(()=>[0,0,0,0]),gift:[0,1,2,3].map(()=>[0,0,0,0])};startRound();
 }
 function startRound(){
+  BOT.gift=[0,1,2,3].map(()=>[0,0,0,0]);
   S.r++;S.ph='ameaca';S.t=TIME.ameaca;S.ready=[0,0,0,0];S.stole=[0,0,0,0];S.res=null;
   for(let i=0;i<4;i++){const n=Math.ceil(landOf(i)/2);if(n){S.hand[i][RES[i]]+=n;fx({k:'prod',to:i,r:RES[i],n})}}
   const withLand=[0,1,2,3].filter(i=>landOf(i)>0),nl=withLand.length,k=pick(Object.keys(THR)),[,a,b]=THR[k];
@@ -248,7 +249,7 @@ function nextPhase(){
 }
 function apply(s,a){
   if(!S||s<0||s>3||!a||typeof a!=='object')return;const H=S.hand[s],r=a.r,act=S.ph==='mercado'||S.ph==='defesa';
-  if(a.k==='send'){const to=a.to|0;if(!act||!RES.includes(r)||to===s||to<0||to>3||H[r]<1)return;H[r]--;S.hand[to][r]++;S.sent[s]++;fx({k:'gift',from:s,to,r})}
+  if(a.k==='send'){const to=a.to|0;if(!act||!RES.includes(r)||to===s||to<0||to>3||H[r]<1)return;H[r]--;S.hand[to][r]++;S.sent[s]++;fx({k:'gift',from:s,to,r});if(S.seats[to]==='bot'){BOT.owe[to][s]+=1.5;S.ready[to]=0}}
   else if(a.k==='give'){if(S.ph!=='defesa'||!RES.includes(r)||H[r]<1)return;H[r]--;S.pool[s][r]++;S.gave[s]++}
   else if(a.k==='back'){if(S.ph!=='defesa'||!RES.includes(r)||S.pool[s][r]<1)return;S.pool[s][r]--;H[r]++;S.gave[s]--}
   else if(a.k==='build'){const b=BUILD[a.b];if(!act||!b||!afford(H,b[1]))return;for(const [x,n] of Object.entries(b[1]))H[x]-=n;S.crown[s]+=b[2];S.bl[s][a.b]=(S.bl[s][a.b]||0)+1;fx({k:'build',from:s})}
@@ -258,16 +259,24 @@ function apply(s,a){
 }
 function bots(dt){
   for(let i=0;i<4;i++){
-    if(S.seats[i]!=='bot')continue;if((BOT.t[i]-=dt)>0)continue;BOT.t[i]=.8+Math.random()*1.4;const H=S.hand[i];BOT.n[i]++;
+    if(S.seats[i]!=='bot')continue;if((BOT.t[i]-=dt)>0)continue;BOT.t[i]=.7+Math.random()*1.1;
+    const H=S.hand[i],own=RES[i],others=[0,1,2,3].filter(j=>j!==i);
     if(S.ph==='mercado'){
-      if(BOT.n[i]>=4){S.ready[i]=1;continue}
-      if(landOf(i)===0&&!S.stole[i]){const t=pick([0,1,2,3].filter(j=>j!==i));apply(i,{k:'steal',to:t});continue}
+      if(landOf(i)===0){if(!S.stole[i]){apply(i,{k:'steal',to:pick(others)});continue}S.ready[i]=1;continue}
+      const keep=S.thr&&S.thr.need[own]!=null?Math.ceil(S.thr.need[own]*.6)+1:1;
+      // 1) pay back whoever sent us cards: about 3 of ours for every 2 received
+      const debt=others.find(j=>BOT.owe[i][j]>=1);
+      if(debt!==undefined&&H[own]>keep){BOT.owe[i][debt]-=1;apply(i,{k:'send',to:debt,r:own});continue}
+      // 2) every season, give each person 2 of our resource (robots get 1)
+      const want=j=>S.seats[j]==='bot'?1:2,todo=others.filter(j=>BOT.gift[i][j]<want(j)).sort((a,b)=>(S.seats[a]==='bot')-(S.seats[b]==='bot')||BOT.gift[i][a]-BOT.gift[i][b]);
+      if(todo.length&&H[own]>keep){const j=todo[0];BOT.gift[i][j]++;apply(i,{k:'send',to:j,r:own});continue}
+      // 3) build with what is left
       const can=['palacio','mercado','torre','casa'].find(b=>afford(H,BUILD[b][1]));
-      if(can&&Math.random()<.55){apply(i,{k:'build',b:can});continue}
-      const own=RES[i];if(H[own]>=2){const others=[0,1,2,3].filter(j=>j!==i).sort((x,y)=>S.hand[x][own]-S.hand[y][own]);apply(i,{k:'send',to:others[0],r:own})}
+      if(can){apply(i,{k:'build',b:can});continue}
+      S.ready[i]=1;
     }else if(S.ph==='defesa'){
       const nl=Math.max(1,[0,1,2,3].filter(j=>landOf(j)>0).length);
-      let gave=false;for(const [x,n] of Object.entries(S.thr.need)){const want=(x===RES[i]?Math.ceil(n*.6):Math.ceil(n/nl))+(S.thr.s===i?2:0);if(S.pool[i][x]<want&&H[x]>0){apply(i,{k:'give',r:x});gave=true;break}}
+      let gave=false;for(const [x,n] of Object.entries(S.thr.need)){const w=(x===own?Math.ceil(n*.6):Math.ceil(n/nl))+(S.thr.s===i?2:0);if(S.pool[i][x]<w&&H[x]>0){apply(i,{k:'give',r:x});gave=true;break}}
       if(!gave)S.ready[i]=1;
     }
   }
@@ -276,7 +285,7 @@ function step(dt){
   if(!S||S.ph==='lobby'||S.ph==='fim')return;
   const before=Math.ceil(S.t);S.t-=dt;if(Math.ceil(S.t)!==before)dirty=true;
   bots(dt);
-  if(S.ph==='mercado'||S.ph==='defesa'){const hum=[0,1,2,3].filter(i=>S.seats[i]!=='bot');if(hum.length&&hum.every(i=>S.ready[i]))S.t=Math.min(S.t,0)}
+  if(S.ph==='mercado'||S.ph==='defesa'){const hum=[0,1,2,3].filter(i=>S.seats[i]!=='bot');if(hum.length&&[0,1,2,3].every(i=>S.ready[i]))S.t=Math.min(S.t,0)}
   if(S.t<=0)nextPhase();
 }
 
