@@ -449,9 +449,11 @@ $('#hand').addEventListener('pointermove',e=>{
     for(const [id,n] of [['zNext','next'],['zPrev','prev'],['zOpp','opp'],['zDef','def']])$('#'+id).classList.toggle('hot',z===n)}
 });
 function endDrag(e){
-  if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;$('#zones').classList.remove('on');
+  if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
+  const z=d.moved&&e.type==='pointerup'?zoneAt(e.clientX,e.clientY):null,k=mySeat;
+  $('#zones').classList.remove('on');for(const id of ['zNext','zPrev','zOpp','zDef'])$('#'+id).classList.remove('hot');
   if(!d.moved){if(e.type==='pointerup')sheet(d.r);return}
-  d.el.remove();const z=e.type==='pointerup'?zoneAt(e.clientX,e.clientY):null,k=mySeat;
+  d.el.remove();
   if(z==='def')act({k:'give',r:d.r});
   else if(z){const to=z==='next'?nextOf(k):z==='prev'?prevOf(k):oppOf(k);act({k:'send',to,r:d.r});flyOut(d.r,to,e.clientX,e.clientY)}
 }
